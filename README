@@ -1,0 +1,28 @@
+Nate's Dotfiles
+
+Supports
+
+- Arch Linux
+- Debian Linux
+- macOS
+
+Requires
+
+- Command line tools for Xcode for macOS
+  $ xcode-select --install
+- Lix Package Manager for macOS
+- CHICKEN scheme
+  $ sudo pacman -S chicken
+  $ sudo apt install chicken-bin
+  $ nix-env -iA nixpkgs.chicken
+
+Install
+
+  $ chicken-csi -s install.scm # on Arch Linux
+  $ csi -s install.scm # elsewhere
+
+Optional
+
+  $ sudo pacman -S amd-ucode fwupd fzy intel-ucode less man-db
+  $ sudo apt install amd64-microcode fwupd fzy intel-microcode
+  $ nix-env -iA nixpkgs.fzy nixpkgs.got
