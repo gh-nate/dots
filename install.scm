@@ -1,2 +1,154 @@
 ; Copyright (c) 2026 gh-nate
 ; SPDX-License-Identifier: MIT
+
+(import
+  (chicken file)
+  (chicken file posix)
+  (chicken process)
+  (chicken process-context)
+  (chicken string))
+
+;
+
+(define arch-linux? (file-exists? "/etc/arch-release"))
+(define deb-linux? (file-exists? "/etc/debian_version"))
+(define macOS? (file-exists? "/etc/zshrc_Apple_Terminal"))
+
+(unless (or arch-linux? deb-linux? macOS?) (error "Unsupported!"))
+
+;
+
+(define (create-if-missing f)
+  (unless (file-exists? f) (close-output-port (open-output-file f))))
+(define home (get-environment-variable "HOME"))
+(create-if-missing (conc home "/.hushlogin"))
+
+;
+
+(define bin (conc home "/.local/bin"))
+(create-directory bin #t)
+
+;
+
+(define (symlink src dst)
+  (unless
+    (and (symbolic-link? dst) (string=? src (read-symbolic-link dst)))
+    (delete-file* dst)
+    (create-symbolic-link src dst)))
+(define usr-bin "/usr/bin")
+(if arch-linux?
+  (for-each
+    (lambda (f) (symlink (conc usr-bin "/chicken-" f) (conc bin "/" f)))
+    '("csc" "csi")))
+
+(define scripts (conc (current-directory) "/scripts"))
+(define linux? (or arch-linux? deb-linux?))
+(if linux? (symlink (conc scripts "/t.scm") (conc bin "/t")))
+(symlink (conc scripts "/u.scm") (conc bin "/u"))
+
+;
+
+(define usr-bin-git (conc usr-bin "/git"))
+(define missing-packages '())
+(if (and linux? (not (file-exists? usr-bin-git)))
+  (set! missing-packages (cons "git" missing-packages)))
+
+(let ((src (conc scripts "/git.scm")))
+  (for-each
+    (lambda (s) (symlink src (conc bin "/git-" s)))
+    '("bs" "new" "supplant" "zap")))
+
+;
+
+(define pacman-contrib "pacman-contrib")
+(if (and arch-linux?
+         (not (file-exists? "/usr/lib/systemd/system/paccache.timer")))
+  (set! missing-packages (cons pacman-contrib missing-packages)))
+
+;
+
+(define dot-config (conc home "/.config"))
+(let ((config-tmux-dir (conc dot-config "/tmux")) (suffix "/tmux.conf"))
+  (create-directory config-tmux-dir #t)
+  (symlink (conc (current-directory) suffix) (conc config-tmux-dir suffix)))
+
+;
+
+(define dot-vim (conc home "/.vim"))
+(create-directory dot-vim #t)
+(symlink (conc (current-directory) "/rc.vim") (conc dot-vim "/vimrc"))
+
+;
+
+(define zsh "zsh")
+(define usr-bin-zsh (conc usr-bin "/" zsh))
+(if (and linux? (not (file-exists? usr-bin-zsh)))
+  (set! missing-packages (cons zsh missing-packages)))
+
+(if macOS?
+  (let ((zprofile (conc home "/.zprofile")))
+    (delete-file* zprofile)
+    (let ((out (open-output-file zprofile)))
+      (display "export SHELL_SESSIONS_DISABLE=1" out)
+      (newline out)
+      (close-output-port out))))
+
+(symlink (conc (current-directory) "/rc.zsh") (conc home "/.zshrc"))
+
+;
+
+(define sudo "sudo")
+; No `sudo` when running in fresh container as root.
+(define linux-sudo-prefix
+  (if (and linux? (file-exists? (conc usr-bin "/" sudo))) (conc sudo " ") ""))
+(unless
+  (null? missing-packages)
+  (system*
+    (cond (arch-linux? (conc linux-sudo-prefix "pacman -Syu"))
+          (deb-linux? (conc linux-sudo-prefix "apt-get update"))
+          (macOS? "nix-channel --update")))
+  (system*
+    (conc (cond (arch-linux? (conc linux-sudo-prefix "pacman -S "))
+                (deb-linux? (conc linux-sudo-prefix "apt-get install "))
+                (macOS? "nix-env -iA "))
+          (string-intersperse missing-packages " "))))
+
+;
+
+(if (file-exists? usr-bin-git)
+  (let ((config-git-dir (conc dot-config "/git")))
+    (create-directory config-git-dir #t)
+    (create-if-missing (conc config-git-dir "/config"))
+    (for-each
+      (lambda (name value)
+        (system* (conc "git config --global " name " " value)))
+      '("alias.fp"
+        "alias.fresh"
+        "alias.lol"
+        "alias.s"
+        "alias.u"
+        "commit.verbose")
+      '("'push -f'"
+        "'commit --amend --date=now'"
+        "'log --oneline'"
+        "'status'"
+        "'pull --prune'"
+        "true"))))
+
+(if (member pacman-contrib missing-packages)
+  (for-each
+    (lambda (cmd)
+      (system* (conc linux-sudo-prefix "systemctl " cmd " paccache.timer")))
+    '("enable" "start")))
+
+(if (or (member zsh missing-packages)
+        (and linux?
+	     (file-exists? usr-bin-zsh)
+	     (not (substring-index zsh (get-environment-variable "SHELL")))))
+  (system* (conc "chsh -s " usr-bin-zsh)))
+
+;
+
+(if (member zsh missing-packages)
+  (print "Please run `history -c` and relogin.")
+  (print "Done."))
