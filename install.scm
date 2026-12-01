@@ -68,15 +68,36 @@
 ;
 
 (define dot-config (conc home "/.config"))
-(let ((config-tmux-dir (conc dot-config "/tmux")) (suffix "/tmux.conf"))
+
+(define tmux "tmux")
+(let ((config-tmux-dir (conc dot-config "/" tmux))
+      (suffix (conc "/" tmux ".conf")))
   (create-directory config-tmux-dir #t)
   (symlink (conc (current-directory) suffix) (conc config-tmux-dir suffix)))
 
+(define taint-flag "--taint")
+(if (and (member taint-flag (command-line-arguments))
+         (not (file-exists?
+                (if macOS?
+                  (conc home "/.nix-profile/bin/" tmux)
+                  (conc usr-bin "/" tmux)))))
+  (set! missing-packages
+    (cons (if macOS? (conc "nixpkgs." tmux) tmux) missing-packages)))
+
 ;
 
-(define dot-vim (conc home "/.vim"))
+(define vim "vim")
+(define dot-vim (conc home "/." vim))
 (create-directory dot-vim #t)
-(symlink (conc (current-directory) "/rc.vim") (conc dot-vim "/vimrc"))
+(symlink (conc (current-directory) "/rc." vim) (conc dot-vim "/" vim "rc"))
+(if (and linux?
+         (member taint-flag (command-line-arguments))
+         (cond (arch-linux? (not (file-exists? (conc usr-bin "/" vim))))
+               (deb-linux?
+                (not (file-exists? (conc usr-bin "/" vim ".nox"))))))
+  (set! missing-packages
+    (cons (cond (arch-linux? vim) (deb-linux? (conc vim "-nox")))
+          missing-packages)))
 
 ;
 

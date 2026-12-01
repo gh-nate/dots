@@ -21,6 +21,10 @@ Install
   $ chicken-csi -s install.scm # on Arch Linux
   $ csi -s install.scm # elsewhere
 
+Customize Install
+
+  $ csi -s install.scm --taint
+
 Optional
 
   $ sudo pacman -S amd-ucode fwupd fzy intel-ucode less man-db
