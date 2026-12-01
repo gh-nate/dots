@@ -18,10 +18,13 @@ exec csi -s "$0" "$@"
 ; - https://codeberg.org/opentmux/opentmux/archive/vX.Y.tar.gz
 ; - https://gameoftrees.org/releases/portable/got-portable-X.Y.Z.tar.gz
 
-; No `sudo` when running in fresh container as root.
+(if (or (file-exists? "got/got") (file-exists? "tmux"))
+  (begin (system* "make uninstall") (system* "make clean") (exit)))
+
 (system*
+  ; No `sudo` when running in fresh container as root.
   (conc (if (file-exists? "/usr/bin/sudo") "sudo " "")
-        "pacman -S base-devel libbsd libevent libmd ncurses util-linux-libs zstd"))
+        "pacman --needed -S base-devel libbsd libevent libmd ncurses util-linux-libs zstd"))
 
 (define sh-prefix "sh ")
 (let ((autogen-sh "autogen.sh"))
