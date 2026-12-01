@@ -162,14 +162,13 @@
       (system* (conc linux-sudo-prefix "systemctl " cmd " paccache.timer")))
     '("enable" "start")))
 
-(if (or (member zsh missing-packages)
-        (and linux?
-	     (file-exists? usr-bin-zsh)
-	     (not (substring-index zsh (get-environment-variable "SHELL")))))
-  (system* (conc "chsh -s " usr-bin-zsh)))
+(when (or (member zsh missing-packages)
+          (and linux?
+               (file-exists? usr-bin-zsh)
+               (not (substring-index zsh (get-environment-variable "SHELL")))))
+      (system* (conc "chsh -s " usr-bin-zsh))
+      (print "Please run `history -c` and relogin."))
 
 ;
 
-(if (member zsh missing-packages)
-  (print "Please run `history -c` and relogin.")
-  (print "Done."))
+(print "Done.")
