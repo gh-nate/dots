@@ -18,8 +18,8 @@ exec csi -s "$0" "$@"
 ; - https://codeberg.org/opentmux/opentmux/archive/vX.Y.tar.gz
 ; - https://gameoftrees.org/releases/portable/got-portable-X.Y.Z.tar.gz
 
-(if (or (file-exists? "got/got") (file-exists? "tmux"))
-  (begin (system* "make uninstall") (system* "make clean") (exit)))
+(when (or (file-exists? "got/got") (file-exists? "tmux"))
+  (system* "make uninstall") (system* "make clean") (exit))
 
 (system*
   ; No `sudo` when running in fresh container as root.
