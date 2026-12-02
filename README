@@ -25,6 +25,10 @@ Customize Install
 
   $ csi -s install.scm --taint
 
+Updating
+
+  $ csi -s errata.scm # before Install
+
 Optional
 
   $ sudo pacman -S amd-ucode fwupd fzy intel-ucode less man-db

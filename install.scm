@@ -41,13 +41,18 @@
     (lambda (f) (symlink (conc usr-bin "/chicken-" f) (conc bin "/" f)))
     '("csc" "csi")))
 
+(define (compile-to a b)
+  (unless
+    (and (file-exists? b) (file-executable? b))
+    (system* (conc (if arch-linux? "chicken-csc" "csc") " -o " b " " a))))
 (define scripts (conc (current-directory) "/scripts"))
-(define linux? (or arch-linux? deb-linux?))
-(if linux? (symlink (conc scripts "/t.scm") (conc bin "/t")))
-(symlink (conc scripts "/u.scm") (conc bin "/u"))
+(for-each
+  (lambda (f) (compile-to (conc scripts "/" f ".scm") (conc bin "/" f)))
+  '("t" "u"))
 
 ;
 
+(define linux? (or arch-linux? deb-linux?))
 (define usr-bin-git (conc usr-bin "/git"))
 (define missing-packages '())
 (if (and linux? (not (file-exists? usr-bin-git)))
@@ -55,7 +60,7 @@
 
 (let ((src (conc scripts "/git.scm")))
   (for-each
-    (lambda (s) (symlink src (conc bin "/git-" s)))
+    (lambda (s) (compile-to src (conc bin "/git-" s)))
     '("bs" "new" "supplant" "zap")))
 
 ;
