@@ -38,6 +38,14 @@ export PATH
 setopt interactive_comments
 setopt print_exit_value
 
+# learn.microsoft.com/en-us/windows/terminal/tutorials/new-tab-same-directory
+if command -v wslpath > /dev/null; then
+	keep_current_path() {
+		printf "\e]9;9;%s\e\\" "$(wslpath -w "$PWD")"
+	}
+	precmd_functions+=(keep_current_path)
+fi
+
 PS1='%B%~%b %# '
 
 unset HISTFILE
