@@ -7,7 +7,6 @@ exec csi -s "$0" "$@"
 ; SPDX-License-Identifier: MIT
 
 (import
-  (chicken file)
   (chicken pathname)
   (chicken process)
   (chicken process-context))
@@ -24,7 +23,7 @@ exec csi -s "$0" "$@"
               arg
               "-s"
               (pathname-file arg)
-              (if (file-exists? "/etc/debian_version") "vi" "vim")
+              (get-environment-variable "EDITOR")
               "+se nu")))
 
 (process-execute

@@ -7,13 +7,19 @@
   (chicken process-context)
   (chicken string))
 
+(define home (conc (get-environment-variable "HOME") "/"))
+(define bin (conc home ".local/bin/"))
+
 ;
 
-(let ((bin (conc (get-environment-variable "HOME") "/.local/bin/")))
-  (for-each
-    (lambda (f)
-      (let ((fp (conc bin f))) (if (symbolic-link? fp) (delete-file fp))))
-    '("git-bs" "git-new" "git-supplant" "git-zap" "t" "u")))
+(for-each
+  (lambda (f)
+    (let ((fp (conc bin f))) (if (symbolic-link? fp) (delete-file fp))))
+  '("git-bs" "git-new" "git-supplant" "git-zap" "u"))
+
+;
+
+(delete-file* (conc bin "t"))
 
 ;
 
