@@ -56,7 +56,10 @@
 (define git "git")
 (define usr-bin-git (conc usr-bin "/" git))
 (define missing-packages '())
-(if (and linux? (not (file-exists? usr-bin-git)))
+(define taint-flag "--taint")
+(if (and linux?
+         (member taint-flag (command-line-arguments))
+         (not (file-exists? usr-bin-git)))
   (set! missing-packages (cons git missing-packages)))
 
 (let ((src (conc scripts "/" git ".scm")))
@@ -90,7 +93,6 @@
   (create-directory config-tmux-dir #t)
   (symlink (conc (current-directory) suffix) (conc config-tmux-dir suffix)))
 
-(define taint-flag "--taint")
 (if (and (member taint-flag (command-line-arguments))
          (not (file-exists?
                 (if macOS?
