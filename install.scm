@@ -53,14 +53,15 @@
 ;
 
 (define linux? (or arch-linux? deb-linux?))
-(define usr-bin-git (conc usr-bin "/git"))
+(define git "git")
+(define usr-bin-git (conc usr-bin "/" git))
 (define missing-packages '())
 (if (and linux? (not (file-exists? usr-bin-git)))
-  (set! missing-packages (cons "git" missing-packages)))
+  (set! missing-packages (cons git missing-packages)))
 
-(let ((src (conc scripts "/git.scm")))
+(let ((src (conc scripts "/" git ".scm")))
   (for-each
-    (lambda (s) (compile-to src (conc bin "/git-" s)))
+    (lambda (s) (compile-to src (conc bin "/" git "-" s)))
     '("bs" "new" "supplant" "zap")))
 
 ;
@@ -103,7 +104,9 @@
 (define vim "vim")
 (define dot-vim (conc home "/." vim))
 (create-directory dot-vim #t)
-(symlink (conc (current-directory) "/rc." vim) (conc dot-vim "/" vim "rc"))
+
+(define rc "rc")
+(symlink (conc (current-directory) "/" rc "." vim) (conc dot-vim "/" vim rc))
 (if (and linux?
          (member taint-flag (command-line-arguments))
          (cond (arch-linux? (not (file-exists? (conc usr-bin "/" vim))))
@@ -128,7 +131,7 @@
       (newline out)
       (close-output-port out))))
 
-(symlink (conc (current-directory) "/rc.zsh") (conc home "/.zshrc"))
+(symlink (conc (current-directory) "/" rc "." zsh) (conc home "/." zsh rc))
 
 ;
 
@@ -151,12 +154,12 @@
 ;
 
 (if (file-exists? usr-bin-git)
-  (let ((config-git-dir (conc dot-config "/git")))
+  (let ((config-git-dir (conc dot-config "/" git)))
     (create-directory config-git-dir #t)
     (create-if-missing (conc config-git-dir "/config"))
     (for-each
       (lambda (name value)
-        (system* (conc "git config --global " name " " value)))
+        (system* (conc git " config --global " name " " value)))
       '("alias.fp"
         "alias.fresh"
         "alias.lol"
