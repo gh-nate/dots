@@ -26,6 +26,7 @@ if [[ -f "/etc/debian_version" ]]; then
 else
 	export EDITOR=vim
 fi
+export GOPROXY=direct
 export LESSHISTFILE=-
 export PAGER=less
 export PYTHON_HISTORY=/dev/null

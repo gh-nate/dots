@@ -65,6 +65,15 @@
 
 ;
 
+(let ((go "go"))
+  (process "bash" (list "-c" (conc "command -v " go)))
+  (let-values
+    ((r (process-wait)))
+    (if (and (list-ref r 1) (zero? (list-ref r 2)))
+      (system* (conc go " telemetry off")))))
+
+;
+
 (define pacman-contrib "pacman-contrib")
 (if (and arch-linux?
          (not (file-exists? "/usr/lib/systemd/system/paccache.timer")))
