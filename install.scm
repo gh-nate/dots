@@ -45,7 +45,8 @@
   (unless
     (and (file-exists? b) (file-executable? b))
     (system* (conc (if arch-linux? "chicken-csc" "csc") " -o " b " " a))))
-(define scripts (conc (current-directory) "/scripts"))
+(define cwd (current-directory))
+(define scripts (conc cwd "/scripts"))
 (for-each
   (lambda (f) (compile-to (conc scripts "/" f ".scm") (conc bin "/" f)))
   '("t" "u"))
@@ -53,13 +54,12 @@
 ;
 
 (define linux? (or arch-linux? deb-linux?))
+(define taint? (member "--taint" (command-line-arguments)))
+
 (define git "git")
 (define usr-bin-git (conc usr-bin "/" git))
 (define missing-packages '())
-(define taint-flag "--taint")
-(if (and linux?
-         (member taint-flag (command-line-arguments))
-         (not (file-exists? usr-bin-git)))
+(if (and linux? taint? (not (file-exists? usr-bin-git)))
   (set! missing-packages (cons git missing-packages)))
 
 (let ((src (conc scripts "/" git ".scm")))
@@ -91,9 +91,9 @@
 (let ((config-tmux-dir (conc dot-config "/" tmux))
       (suffix (conc "/" tmux ".conf")))
   (create-directory config-tmux-dir #t)
-  (symlink (conc (current-directory) suffix) (conc config-tmux-dir suffix)))
+  (symlink (conc cwd suffix) (conc config-tmux-dir suffix)))
 
-(if (and (member taint-flag (command-line-arguments))
+(if (and taint?
          (not (file-exists?
                 (if macOS?
                   (conc home "/.nix-profile/bin/" tmux)
@@ -108,15 +108,16 @@
 (create-directory dot-vim #t)
 
 (define rc "rc")
-(symlink (conc (current-directory) "/" rc "." vim) (conc dot-vim "/" vim rc))
-(if (and linux?
-         (member taint-flag (command-line-arguments))
-         (cond (arch-linux? (not (file-exists? (conc usr-bin "/" vim))))
-               (deb-linux?
-                (not (file-exists? (conc usr-bin "/" vim ".nox"))))))
-  (set! missing-packages
-    (cons (cond (arch-linux? vim) (deb-linux? (conc vim "-nox")))
-          missing-packages)))
+(symlink (conc cwd "/" rc "." vim) (conc dot-vim "/" vim rc))
+(let ((usr-bin-vim (conc usr-bin "/" vim)))
+  (if (and linux?
+           taint?
+           (not (file-exists?
+                  (cond (arch-linux? usr-bin-vim)
+                        (deb-linux? (conc usr-bin-vim ".nox"))))))
+    (set! missing-packages
+      (cons (cond (arch-linux? vim) (deb-linux? (conc vim "-nox")))
+            missing-packages))))
 
 ;
 
@@ -133,7 +134,7 @@
       (newline out)
       (close-output-port out))))
 
-(symlink (conc (current-directory) "/" rc "." zsh) (conc home "/." zsh rc))
+(symlink (conc cwd "/" rc "." zsh) (conc home "/." zsh rc))
 
 ;
 
