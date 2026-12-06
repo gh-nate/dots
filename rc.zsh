@@ -38,8 +38,8 @@ export PATH
 
 # wiki.call-cc.org/faq#how-can-i-install-chicken-eggs-to-a-non-default-location
 if command -v chicken-install > /dev/null; then
-	export CHICKEN_INSTALL_PREFIX="$HOME/.local/share/chicken/eggs"
 	CANON_REPOSITORY_PATH="$(chicken-install -repository)"
+	export CHICKEN_INSTALL_PREFIX="$HOME/.local/share/chicken/eggs"
 	export CHICKEN_INSTALL_REPOSITORY="$CHICKEN_INSTALL_PREFIX/chicken/$(basename "$CANON_REPOSITORY_PATH")"
 	export CHICKEN_REPOSITORY_PATH="$CANON_REPOSITORY_PATH:$CHICKEN_INSTALL_REPOSITORY"
 fi
