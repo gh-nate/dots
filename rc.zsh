@@ -26,10 +26,19 @@ if [[ -f "/etc/debian_version" ]]; then
 else
 	export EDITOR=vim
 fi
-export GOPROXY=direct
-export LESSHISTFILE=-
-export PAGER=less
-export PYTHON_HISTORY=/dev/null
+if command -v go > /dev/null; then export GOPROXY=direct; fi
+if command -v less > /dev/null; then
+	export LESSHISTFILE=-
+	export PAGER=less
+fi
+HAS_PYTHON=
+for cmd in python3 uv; do
+	if command -v "$cmd" > /dev/null; then
+		HAS_PYTHON=1
+		break
+	fi
+done
+if [[ "$HAS_PYTHON" ]]; then export PYTHON_HISTORY=/dev/null; fi
 
 typeset -U path PATH
 if [[ -d ~/.local/bin ]]; then path=($HOME/.local/bin $path); fi
