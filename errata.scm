@@ -7,8 +7,14 @@
   (chicken process-context)
   (chicken string))
 
+;
+
 (define home (conc (get-environment-variable "HOME") "/"))
 (define bin (conc home ".local/bin/"))
+
+;
+
+(delete-file* (conc home "/.config/git/config"))
 
 ;
 
