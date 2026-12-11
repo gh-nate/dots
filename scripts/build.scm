@@ -9,8 +9,7 @@ exec csi -s "$0" "$@"
 (import
   (chicken file)
   (chicken process)
-  (chicken process-context)
-  (chicken string))
+  (chicken process-context))
 
 (unless (file-exists? "/etc/arch-release") (error "Unsupported!"))
 
@@ -27,20 +26,22 @@ exec csi -s "$0" "$@"
       (exit))
 
 (system*
-  ; No `sudo` when running in fresh container as root.
-  (conc (if (file-exists? "/usr/bin/sudo") "sudo " "")
-        "pacman --needed -S base-devel libbsd libevent libmd ncurses util-linux-libs zstd"))
+  (string-append
+    (if (file-exists? "/usr/bin/sudo") "sudo " "")
+    "pacman --needed -S base-devel libbsd libevent libmd ncurses util-linux-libs zstd"))
 
 (define sh-prefix "sh ")
 (let ((autogen-sh "autogen.sh"))
-  (if (file-exists? autogen-sh) (system* (conc sh-prefix autogen-sh))))
+  (if (file-exists? autogen-sh)
+    (system* (string-append sh-prefix autogen-sh))))
 (system*
-  (conc sh-prefix
-        "configure --prefix="
-        (get-environment-variable "HOME")
-        "/.local"
-        (if (file-exists? "src/vim.h")
-          " --disable-darwin --disable-smack --disable-selinux --disable-xsmp --disable-xsmp-interact --disable-netbeans --disable-channel --disable-rightleft --disable-arabic --disable-farsi --disable-gtktest --disable-icon-cache-update --disable-desktop-database-update --disable-largefile --disable-canberra --disable-libsodium --disable-acl --disable-gpm --disable-sysmouse --disable-nls"
-          "")))
+  (string-append
+    sh-prefix
+    "configure --prefix="
+    (get-environment-variable "HOME")
+    "/.local"
+    (if (file-exists? "src/vim.h")
+      " --disable-darwin --disable-smack --disable-selinux --disable-xsmp --disable-xsmp-interact --disable-netbeans --disable-channel --disable-rightleft --disable-arabic -\n-disable-farsi --disable-gtktest --disable-icon-cache-update --disable-desktop-database-update --disable-largefile --disable-canberra --disable-libsodium --disable-acl --disable-gpm --disable-sysmouse --disable-nls"
+      "")))
 (system* "make -j")
 (system* "make install")

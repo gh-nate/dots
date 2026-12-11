@@ -21,11 +21,11 @@
 (define (create-if-missing f)
   (unless (file-exists? f) (close-output-port (open-output-file f))))
 (define home (get-environment-variable "HOME"))
-(create-if-missing (conc home "/.hushlogin"))
+(create-if-missing (string-append home "/.hushlogin"))
 
 ;
 
-(define bin (conc home "/.local/bin"))
+(define bin (string-append home "/.local/bin"))
 (create-directory bin #t)
 
 ;
@@ -38,17 +38,24 @@
 (define usr-bin "/usr/bin")
 (if arch-linux?
   (for-each
-    (lambda (f) (symlink (conc usr-bin "/chicken-" f) (conc bin "/" f)))
+    (lambda (f)
+      (symlink
+        (string-append usr-bin "/chicken-" f)
+        (string-append bin "/" f)))
     '("csc" "csi")))
 
 (define (compile-to a b)
   (unless
     (and (file-exists? b) (file-executable? b))
-    (system* (conc (if arch-linux? "chicken-csc" "csc") " -o " b " " a))))
+    (system*
+      (string-append (if arch-linux? "chicken-csc" "csc") " -o " b " " a))))
 (define cwd (current-directory))
-(define scripts (conc cwd "/scripts"))
+(define scripts (string-append cwd "/scripts"))
 (for-each
-  (lambda (f) (compile-to (conc scripts "/" f ".scm") (conc bin "/" f)))
+  (lambda (f)
+    (compile-to
+      (string-append scripts "/" f ".scm")
+      (string-append bin "/" f)))
   '("t" "u"))
 
 ;
@@ -57,24 +64,24 @@
 (define taint? (member "--taint" (command-line-arguments)))
 
 (define git "git")
-(define usr-bin-git (conc usr-bin "/" git))
+(define usr-bin-git (string-append usr-bin "/" git))
 (define missing-packages '())
 (if (and linux? taint? (not (file-exists? usr-bin-git)))
   (set! missing-packages (cons git missing-packages)))
 
-(let ((src (conc scripts "/" git ".scm")))
+(let ((src (string-append scripts "/" git ".scm")))
   (for-each
-    (lambda (s) (compile-to src (conc bin "/" git "-" s)))
+    (lambda (s) (compile-to src (string-append bin "/" git "-" s)))
     '("bs" "new" "supplant" "zap")))
 
 ;
 
 (let ((go "go"))
-  (process "bash" (list "-c" (conc "command -v " go)))
+  (process "bash" (list "-c" (string-append "command -v " go)))
   (let-values
     ((r (process-wait)))
     (if (and (list-ref r 1) (zero? (list-ref r 2)))
-      (system* (conc go " telemetry off")))))
+      (system* (string-append go " telemetry off")))))
 
 ;
 
@@ -85,84 +92,86 @@
 
 ;
 
-(define dot-config (conc home "/.config"))
+(define dot-config (string-append home "/.config"))
 
 (define tmux "tmux")
-(let ((config-tmux-dir (conc dot-config "/" tmux))
-      (suffix (conc "/" tmux ".conf")))
+(let ((config-tmux-dir (string-append dot-config "/" tmux))
+      (suffix (string-append "/" tmux ".conf")))
   (create-directory config-tmux-dir #t)
-  (symlink (conc cwd suffix) (conc config-tmux-dir suffix)))
+  (symlink (string-append cwd suffix) (string-append config-tmux-dir suffix)))
 
 (if (and taint?
          (not (file-exists?
                 (if macOS?
-                  (conc home "/.nix-profile/bin/" tmux)
-                  (conc usr-bin "/" tmux)))))
+                  (string-append home "/.nix-profile/bin/" tmux)
+                  (string-append usr-bin "/" tmux)))))
   (set! missing-packages
-    (cons (if macOS? (conc "nixpkgs." tmux) tmux) missing-packages)))
+    (cons (if macOS? (string-append "nixpkgs." tmux) tmux) missing-packages)))
 
 ;
 
 (define vim "vim")
-(define dot-vim (conc home "/." vim))
+(define dot-vim (string-append home "/." vim))
 (create-directory dot-vim #t)
 
 (define rc "rc")
-(symlink (conc cwd "/" rc "." vim) (conc dot-vim "/" vim rc))
-(let ((usr-bin-vim (conc usr-bin "/" vim)))
+(symlink (string-append cwd "/" rc "." vim) (string-append dot-vim "/" vim rc))
+(let ((usr-bin-vim (string-append usr-bin "/" vim)))
   (if (and linux?
            taint?
            (not (file-exists?
                   (cond (arch-linux? usr-bin-vim)
-                        (deb-linux? (conc usr-bin-vim ".nox"))))))
+                        (deb-linux? (string-append usr-bin-vim ".nox"))))))
     (set! missing-packages
-      (cons (cond (arch-linux? vim) (deb-linux? (conc vim "-nox")))
+      (cons (cond (arch-linux? vim) (deb-linux? (string-append vim "-nox")))
             missing-packages))))
 
 ;
 
 (define zsh "zsh")
-(define usr-bin-zsh (conc usr-bin "/" zsh))
+(define usr-bin-zsh (string-append usr-bin "/" zsh))
 (if (and linux? (not (file-exists? usr-bin-zsh)))
   (set! missing-packages (cons zsh missing-packages)))
 
 (if macOS?
-  (let ((zprofile (conc home "/.zprofile")))
+  (let ((zprofile (string-append home "/.zprofile")))
     (delete-file* zprofile)
     (let ((out (open-output-file zprofile)))
       (display "export SHELL_SESSIONS_DISABLE=1" out)
       (newline out)
       (close-output-port out))))
 
-(symlink (conc cwd "/" rc "." zsh) (conc home "/." zsh rc))
+(symlink (string-append cwd "/" rc "." zsh) (string-append home "/." zsh rc))
 
 ;
 
 (define sudo "sudo")
 ; No `sudo` when running in fresh container as root.
 (define linux-sudo-prefix
-  (if (and linux? (file-exists? (conc usr-bin "/" sudo))) (conc sudo " ") ""))
+  (if (and linux? (file-exists? (string-append usr-bin "/" sudo)))
+    (string-append sudo " ")
+    ""))
 (unless
   (null? missing-packages)
   (system*
-    (cond (arch-linux? (conc linux-sudo-prefix "pacman -Syu"))
-          (deb-linux? (conc linux-sudo-prefix "apt-get update"))
+    (cond (arch-linux? (string-append linux-sudo-prefix "pacman -Syu"))
+          (deb-linux? (string-append linux-sudo-prefix "apt-get update"))
           (macOS? "nix-channel --update")))
   (system*
-    (conc (cond (arch-linux? (conc linux-sudo-prefix "pacman -S "))
-                (deb-linux? (conc linux-sudo-prefix "apt-get install "))
+    (string-append (cond (arch-linux? (string-append linux-sudo-prefix "pacman -S "))
+                (deb-linux? (string-append linux-sudo-prefix "apt-get install "))
                 (macOS? "nix-env -iA "))
           (string-intersperse missing-packages " "))))
 
 ;
 
 (if (file-exists? usr-bin-git)
-  (let ((config-git-dir (conc dot-config "/" git)))
+  (let ((config-git-dir (string-append dot-config "/" git)))
     (create-directory config-git-dir #t)
-    (create-if-missing (conc config-git-dir "/config"))
+    (create-if-missing (string-append config-git-dir "/config"))
     (for-each
       (lambda (name value)
-        (system* (conc git " config --global " name " " value)))
+        (system* (string-append git " config --global " name " " value)))
       '("alias.bl"
         "alias.br"
         "alias.co"
@@ -197,14 +206,15 @@
 (if (member pacman-contrib missing-packages)
   (for-each
     (lambda (cmd)
-      (system* (conc linux-sudo-prefix "systemctl " cmd " paccache.timer")))
+      (system*
+        (string-append linux-sudo-prefix "systemctl " cmd " paccache.timer")))
     '("enable" "start")))
 
 (when (or (member zsh missing-packages)
           (and linux?
                (file-exists? usr-bin-zsh)
                (not (substring-index zsh (get-environment-variable "SHELL")))))
-      (system* (conc "chsh -s " usr-bin-zsh))
+      (system* (string-append "chsh -s " usr-bin-zsh))
       (print "Please run `history -c` and relogin."))
 
 ;

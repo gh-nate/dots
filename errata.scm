@@ -4,28 +4,22 @@
 (import
   (chicken file)
   (chicken file posix)
-  (chicken process-context)
-  (chicken string))
+  (chicken process-context))
 
 ;
 
-(define home (conc (get-environment-variable "HOME") "/"))
-(define bin (conc home ".local/bin/"))
+(define home (string-append (get-environment-variable "HOME") "/"))
 
 ;
 
-(delete-file* (conc home "/.config/git/config"))
+(delete-file* (string-append home "/.config/git/config"))
 
 ;
 
+(define bin (string-append home ".local/bin/"))
 (for-each
-  (lambda (f)
-    (let ((fp (conc bin f))) (if (symbolic-link? fp) (delete-file fp))))
-  '("git-bs" "git-new" "git-supplant" "git-zap" "u"))
-
-;
-
-(delete-file* (conc bin "t"))
+  (lambda (f) (let ((fp (string-append bin f))) (delete-file* fp)))
+  '("git-bs" "git-new" "git-supplant" "git-zap" "t" "u"))
 
 ;
 
