@@ -5,6 +5,7 @@ alias gr='grep -nI'
 grd() {
 	if [[ -f pyproject.toml ]]; then
 		gr \
+			--exclude='*.lock' \
 			--exclude-dir='.g[io]t' \
 			--exclude-dir=.venv \
 			--exclude-dir=__pycache__ \
