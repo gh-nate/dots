@@ -158,10 +158,11 @@
           (deb-linux? (string-append linux-sudo-prefix "apt-get update"))
           (macOS? "nix-channel --update")))
   (system*
-    (string-append (cond (arch-linux? (string-append linux-sudo-prefix "pacman -S "))
-                (deb-linux? (string-append linux-sudo-prefix "apt-get install "))
-                (macOS? "nix-env -iA "))
-          (string-intersperse missing-packages " "))))
+    (string-append
+      (cond (arch-linux? (string-append linux-sudo-prefix "pacman -S "))
+            (deb-linux? (string-append linux-sudo-prefix "apt-get install "))
+            (macOS? "nix-env -iA "))
+      (string-intersperse missing-packages " "))))
 
 ;
 
