@@ -2,11 +2,30 @@
 ; SPDX-License-Identifier: MIT
 
 (import
+  (chicken bitwise)
   (chicken file)
   (chicken file posix)
   (chicken process)
   (chicken process-context)
-  (chicken string))
+  (chicken string)
+  (scheme process-context))
+
+;
+
+(define (process-status rc)
+  (define (wait-signaled? x) (not (zero? (bitwise-and x 127))))
+  (define (wait-signal x) (bitwise-and x 127))
+  (define (wait-exit-status x) (arithmetic-shift x -8))
+  (if (wait-signaled? rc)
+      (values #f (wait-signal rc))
+      (values #t (wait-exit-status rc))))
+
+(define (checked-run cmd)
+  (let-values
+    (((ok? code) (process-status (system cmd))))
+    (if ok?
+      (unless (zero? code) (exit code))
+      (begin (print "Terminated via signal " code) (exit #f)))))
 
 ;
 
@@ -47,7 +66,7 @@
 (define (compile-to a b)
   (unless
     (and (file-exists? b) (file-executable? b))
-    (system*
+    (checked-run
       (string-append (if arch-linux? "chicken-csc" "csc") " -o " b " " a))))
 (define cwd (current-directory))
 (define scripts (string-append cwd "/scripts"))
@@ -81,7 +100,7 @@
   (let-values
     ((r (process-wait)))
     (if (and (list-ref r 1) (zero? (list-ref r 2)))
-      (system* (string-append go " telemetry off")))))
+      (checked-run (string-append go " telemetry off")))))
 
 ;
 
@@ -153,11 +172,11 @@
     ""))
 (unless
   (null? missing-packages)
-  (system*
+  (checked-run
     (cond (arch-linux? (string-append linux-sudo-prefix "pacman -Syu"))
           (deb-linux? (string-append linux-sudo-prefix "apt-get update"))
           (macOS? "nix-channel --update")))
-  (system*
+  (checked-run
     (string-append
       (cond (arch-linux? (string-append linux-sudo-prefix "pacman -S "))
             (deb-linux? (string-append linux-sudo-prefix "apt-get install "))
@@ -172,7 +191,7 @@
     (create-if-missing (string-append config-git-dir "/config"))
     (for-each
       (lambda (name value)
-        (system* (string-append git " config --global " name " " value)))
+        (checked-run (string-append git " config --global " name " " value)))
       '("alias.bl"
         "alias.br"
         "alias.co"
@@ -207,7 +226,7 @@
 (if (member pacman-contrib missing-packages)
   (for-each
     (lambda (cmd)
-      (system*
+      (checked-run
         (string-append linux-sudo-prefix "systemctl " cmd " paccache.timer")))
     '("enable" "start")))
 
@@ -215,7 +234,7 @@
           (and linux?
                (file-exists? usr-bin-zsh)
                (not (substring-index zsh (get-environment-variable "SHELL")))))
-      (system* (string-append "chsh -s " usr-bin-zsh))
+      (checked-run (string-append "chsh -s " usr-bin-zsh))
       (print "Please run `history -c` and relogin."))
 
 ;
