@@ -58,7 +58,7 @@ exec csi -s "$0" "$@"
     (get-environment-variable "HOME")
     "/.local"
     (if (file-exists? "src/vim.h")
-      " --disable-darwin --disable-smack --disable-selinux --disable-xsmp --disable-xsmp-interact --disable-netbeans --disable-channel --disable-rightleft --disable-arabic -\n-disable-farsi --disable-gtktest --disable-icon-cache-update --disable-desktop-database-update --disable-largefile --disable-canberra --disable-libsodium --disable-acl --disable-gpm --disable-sysmouse --disable-nls"
+      " --disable-darwin --disable-smack --disable-selinux --disable-xsmp --disable-xsmp-interact --disable-netbeans --disable-channel --disable-rightleft --disable-arabic --disable-farsi --disable-gtktest --disable-icon-cache-update --disable-desktop-database-update --disable-largefile --disable-canberra --disable-libsodium --disable-acl --disable-gpm --disable-sysmouse --disable-nls"
       "")))
 (checked-run "make -j")
 (checked-run "make install")
