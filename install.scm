@@ -206,6 +206,7 @@
         "alias.se"
         "alias.st"
         "alias.u"
+        "color.ui"
         "commit.verbose")
       '("'blame'"
         "'branch'"
@@ -221,6 +222,7 @@
         "'push'"
         "'status'"
         "'pull --prune'"
+        "false"
         "true"))))
 
 (if (member pacman-contrib missing-packages)
