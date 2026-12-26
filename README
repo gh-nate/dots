@@ -5,6 +5,7 @@ Supports
 - Arch Linux
 - Debian Linux
 - macOS
+- secureblue
 
 Requires
 
@@ -15,6 +16,7 @@ Requires
   $ sudo pacman -S chicken
   $ sudo apt install chicken-bin
   $ nix-env -iA nixpkgs.chicken
+  $ bash scripts/bootstrap_chicken.bash
 
 Install
 

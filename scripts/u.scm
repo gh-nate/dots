@@ -34,6 +34,11 @@ exec csi -s "$0" "$@"
          (checked-run "sudo apt-get update")
          (checked-run "apt list --upgradable")
          (checked-run "sudo apt-get upgrade")))
+      ((file-exists? "/usr/bin/ujust")
+       (begin
+         (checked-run "flatpak update")
+         (checked-run "ujust update-system")
+         (checked-run "ujust update-firmware")))
       ((file-exists? "/etc/zshrc_Apple_Terminal")
        (begin
          (checked-run "nix-channel --update")

@@ -32,15 +32,18 @@
 (define arch-linux? (file-exists? "/etc/arch-release"))
 (define deb-linux? (file-exists? "/etc/debian_version"))
 (define macOS? (file-exists? "/etc/zshrc_Apple_Terminal"))
+(define secureblue? (file-exists? "/usr/bin/ujust"))
 
-(unless (or arch-linux? deb-linux? macOS?) (error "Unsupported!"))
+(unless (or arch-linux? deb-linux? macOS? secureblue?) (error "Unsupported!"))
 
 ;
 
 (define (create-if-missing f)
   (unless (file-exists? f) (close-output-port (open-output-file f))))
 (define home (get-environment-variable "HOME"))
-(create-if-missing (string-append home "/.hushlogin"))
+(if secureblue?
+  (checked-run "ujust toggle-user-motd")
+  (create-if-missing (string-append home "/.hushlogin")))
 
 ;
 
@@ -79,13 +82,12 @@
 
 ;
 
-(define linux? (or arch-linux? deb-linux?))
 (define taint? (member "--taint" (command-line-arguments)))
 
 (define git "git")
 (define usr-bin-git (string-append usr-bin "/" git))
 (define missing-packages '())
-(if (and linux? taint? (not (file-exists? usr-bin-git)))
+(if (and (or arch-linux? deb-linux?) taint? (not (file-exists? usr-bin-git)))
   (set! missing-packages (cons git missing-packages)))
 
 (let ((src (string-append scripts "/" git ".scm")))
@@ -135,8 +137,9 @@
 
 (define rc "rc")
 (symlink (string-append cwd "/" rc "." vim) (string-append dot-vim "/" vim rc))
+
 (let ((usr-bin-vim (string-append usr-bin "/" vim)))
-  (if (and linux?
+  (if (and (or arch-linux? deb-linux?)
            taint?
            (not (file-exists?
                   (cond (arch-linux? usr-bin-vim)
@@ -147,6 +150,7 @@
 
 ;
 
+(define linux? (or arch-linux? deb-linux? secureblue?))
 (define zsh "zsh")
 (define usr-bin-zsh (string-append usr-bin "/" zsh))
 (if (and linux? (not (file-exists? usr-bin-zsh)))
@@ -167,21 +171,29 @@
 (define sudo "sudo")
 ; No `sudo` when running in fresh container as root.
 (define linux-sudo-prefix
-  (if (and linux? (file-exists? (string-append usr-bin "/" sudo)))
-    (string-append sudo " ")
-    ""))
+  (if (and (or arch-linux? deb-linux?)
+           (file-exists? (string-append usr-bin "/" sudo))
+           (string-append sudo " "))
+    (else "")))
 (unless
   (null? missing-packages)
-  (checked-run
-    (cond (arch-linux? (string-append linux-sudo-prefix "pacman -Syu"))
-          (deb-linux? (string-append linux-sudo-prefix "apt-get update"))
-          (macOS? "nix-channel --update")))
-  (checked-run
-    (string-append
-      (cond (arch-linux? (string-append linux-sudo-prefix "pacman -S "))
-            (deb-linux? (string-append linux-sudo-prefix "apt-get install "))
-            (macOS? "nix-env -iA "))
-      (string-intersperse missing-packages " "))))
+  (unless
+    secureblue?
+    (checked-run
+      (cond (arch-linux? (string-append linux-sudo-prefix "pacman -Syu"))
+            (deb-linux? (string-append linux-sudo-prefix "apt-get update"))
+            (macOS? "nix-channel --update")))
+    (checked-run
+      (string-append
+        (cond (arch-linux? (string-append linux-sudo-prefix "pacman -S "))
+              (deb-linux? (string-append linux-sudo-prefix "apt-get install "))
+              (macOS? "nix-env -iA ")))
+      (string-intersperse missing-packages " ")))
+  (if secureblue?
+    (system
+      (string-append
+        "rpm-ostree install --idempotent -A "
+        (string-intersperse missing-packages " ")))))
 
 ;
 
@@ -231,7 +243,7 @@
     '("enable" "start")))
 
 (when (or (member zsh missing-packages)
-          (and linux?
+          (and (or arch-linux? deb-linux?)
                (file-exists? usr-bin-zsh)
                (not (substring-index zsh (get-environment-variable "SHELL")))))
       (checked-run (string-append "chsh -s " usr-bin-zsh))

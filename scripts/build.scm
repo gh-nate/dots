@@ -28,7 +28,9 @@ exec csi -s "$0" "$@"
       (unless (zero? code) (exit code))
       (begin (print "Terminated via signal " code) (exit #f)))))
 
-(unless (file-exists? "/etc/arch-release") (error "Unsupported!"))
+(define arch-linux? (file-exists? "/etc/arch-release"))
+(define secureblue? (file-exists? "/usr/bin/ujust"))
+(unless (or arch-linux? secureblue?) (error "Unsupported!"))
 
 ; Manually verified for
 ; - https://codeberg.org/opentmux/opentmux/archive/vX.Y.tar.gz
@@ -42,10 +44,14 @@ exec csi -s "$0" "$@"
       (checked-run "make clean")
       (exit))
 
-(checked-run
-  (string-append
-    (if (file-exists? "/usr/bin/sudo") "sudo " "")
-    "pacman --needed -S base-devel libbsd libevent libmd ncurses util-linux-libs zstd"))
+(if arch-linux?
+  (checked-run
+    (string-append
+      (if (file-exists? "/usr/bin/sudo") "sudo " "")
+      "pacman --needed -S base-devel libbsd libevent libmd ncurses util-linux-libs zstd")))
+(if secureblue?
+  (system
+    "rpm-ostree install --idempotent -A libbsd-devel libevent-devel libretls-devel libuuid-devel ncurses-devel"))
 
 (define sh-prefix "sh ")
 (let ((autogen-sh "autogen.sh"))
@@ -58,7 +64,7 @@ exec csi -s "$0" "$@"
     (get-environment-variable "HOME")
     "/.local"
     (if (file-exists? "src/vim.h")
-      " --disable-darwin --disable-smack --disable-selinux --disable-xsmp --disable-xsmp-interact --disable-netbeans --disable-channel --disable-rightleft --disable-arabic -\n-disable-farsi --disable-gtktest --disable-icon-cache-update --disable-desktop-database-update --disable-largefile --disable-canberra --disable-libsodium --disable-acl --disable-gpm --disable-sysmouse --disable-nls"
+      " --disable-darwin --disable-smack --disable-selinux --disable-xsmp --disable-xsmp-interact --disable-netbeans --disable-channel --disable-rightleft --disable-arabic --disable-farsi --disable-gtktest --disable-icon-cache-update --disable-desktop-database-update --disable-largefile --disable-canberra --disable-libsodium --disable-acl --disable-gpm --disable-sysmouse --disable-nls"
       "")))
 (checked-run "make -j")
 (checked-run "make install")
